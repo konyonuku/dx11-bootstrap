@@ -1,20 +1,33 @@
 #include <iostream>
 
 #include "D3DInit.h"
+#include "WindowHandle.h"
 
-/*
-ID3D11Device* md3dDevice;
-ID3D11DeviceContext* md3dImmediateContext;
-*/
+////////////////////////////////
+UINT width = 500, height = 300;
+
+UINT m4xMsaaQuality = 0;
+bool enable4xMsaa = false;
+////////////////////////////////
 
 int main(int, char**){
 
-    if(!InitDirect3D()) return 1;
-    std::cout << "InitDirect3D successfully." << '\n';
+    // 1) Device & Context
+    if(!CreateDeviceAndContext()) return 1;
 
-    UINT m4xMsaaQuality = 0;
-    if(!Check4xMsaaSupport(md3dDevice, m4xMsaaQuality)) {
-        std::cout << "4X MSAA unsupported." << '\n';
-        return false;
-    }
+    // Check Multi-sampling
+    if(!Check4xMsaaSupport(md3dDevice, m4xMsaaQuality)) return 1;
+
+    // Create Window
+    HINSTANCE hInstance = GetModuleHandleW(nullptr);
+    HWND hWnd = CreateMainWindow(hInstance, width, height);
+    if(!hWnd) return 1;
+
+    // 2) Swap Chain
+    if(!CreateSwapChain(hWnd, width, height, m4xMsaaQuality, enable4xMsaa)) return 1;
+
+    // 3) Render Target View
+    if(!CreateRenderTargetView()) return 1;
+
+    
 }

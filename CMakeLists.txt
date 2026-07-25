@@ -7,7 +7,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(engine
     main.cpp
     D3DInit.h D3DInit.cpp
-    
+    WindowHandle.h WindowHandle.cpp
+
 )
 
 target_link_libraries(engine PRIVATE
@@ -19,3 +20,6 @@ target_compile_definitions(engine PRIVATE
     $<$<CONFIG:Debug>:_DEBUG>
 )
 
+target_compile_options(engine PRIVATE
+    $<$<CXX_COMPILER_ID:MSVC>:/utf-8>
+)

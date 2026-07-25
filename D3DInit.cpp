@@ -3,8 +3,9 @@
 ID3D11Device* md3dDevice = nullptr;
 ID3D11DeviceContext* md3dImmediateContext = nullptr;
 IDXGISwapChain* mSwapChain = nullptr;
+ID3D11RenderTargetView* mRenderTargetView = nullptr;
 
-bool InitDirect3D() {
+bool CreateDeviceAndContext() {
     UINT createDeviceFlags = 0;
 
     #if defined(DEBUG) || defined(_DEBUG)
@@ -13,26 +14,24 @@ bool InitDirect3D() {
 
     D3D_FEATURE_LEVEL featureLevel;
     HRESULT hr = D3D11CreateDevice(
-        0, // default adapter
+        0, //default adapter
         D3D_DRIVER_TYPE_HARDWARE,
-        0, // no software device
+        0, //no software device
         createDeviceFlags,
-        0, 0, // default feature level array
+        0, 0, //default feature level array
         D3D11_SDK_VERSION,
         & md3dDevice,
         & featureLevel,
         & md3dImmediateContext
     );
     
-    if( FAILED(hr) )
-    {
+    if(FAILED(hr)){
         std::cout << "D3D11CreateDevice Failed. HRESULT =" << std::hex << hr << '\n';
         MessageBoxW(0, L"D3D11CreateDevice Failed.", 0, 0);
         return false;
     }
     
-    if( featureLevel != D3D_FEATURE_LEVEL_11_0 )
-    {
+    if( featureLevel != D3D_FEATURE_LEVEL_11_0 ){
         std::cout << "D3D11 Feature Level 11 unsupported. featureLevel =" << featureLevel << '\n';
         MessageBoxW(0, L"Direct3D Feature Level 11 unsupported.", 0, 0);
         return false;
@@ -68,13 +67,11 @@ bool CreateSwapChain(HWND hWnd, UINT width, UINT height, UINT m4xMsaaQuality, bo
     sd.BufferDesc.Scaling =
         DXGI_MODE_SCALING_UNSPECIFIED;
 
-    if (enable4xMsaa)
-    {
+    if(enable4xMsaa){
         sd.SampleDesc.Count = 4;
         sd.SampleDesc.Quality = m4xMsaaQuality - 1;
     }
-    else
-    {
+    else{
         sd.SampleDesc.Count = 1;
         sd.SampleDesc.Quality = 0;
     }
@@ -93,9 +90,10 @@ bool CreateSwapChain(HWND hWnd, UINT width, UINT height, UINT m4xMsaaQuality, bo
         reinterpret_cast<void**>(&dxgiDevice)
     );
 
-    if (FAILED(hr))
+    if(FAILED(hr)){
+        std::cout << "CreateSwapChain: Query failed." << '\n';
         return false;
-
+    }
 
     IDXGIAdapter* dxgiAdapter = nullptr;
 
@@ -104,12 +102,11 @@ bool CreateSwapChain(HWND hWnd, UINT width, UINT height, UINT m4xMsaaQuality, bo
         reinterpret_cast<void**>(&dxgiAdapter)
     );
 
-    if (FAILED(hr))
-    {
+    if(FAILED(hr)){
+        std::cout << "CreateSwapChain: GetParent=>IDXGIAdapter failed." << '\n';
         dxgiDevice->Release();
         return false;
     }
-
 
     IDXGIFactory* dxgiFactory = nullptr;
 
@@ -118,13 +115,12 @@ bool CreateSwapChain(HWND hWnd, UINT width, UINT height, UINT m4xMsaaQuality, bo
         reinterpret_cast<void**>(&dxgiFactory)
     );
 
-    if (FAILED(hr))
-    {
+    if(FAILED(hr)){
+        std::cout << "CreateSwapChain: GetParent=>IDXGIFactory failed." << '\n';
         dxgiAdapter->Release();
         dxgiDevice->Release();
         return false;
     }
-
 
     hr = dxgiFactory->CreateSwapChain(
         md3dDevice,
@@ -137,5 +133,42 @@ bool CreateSwapChain(HWND hWnd, UINT width, UINT height, UINT m4xMsaaQuality, bo
     dxgiAdapter->Release();
     dxgiDevice->Release();
 
-    return SUCCEEDED(hr);
+    if(FAILED(hr)){
+        std::cout << "CreateSwapChain failed." << '\n';
+        return false;
+    }
+
+    return true;
+}
+
+
+bool CreateRenderTargetView()
+{
+    ID3D11Texture2D* backBuffer = nullptr;
+
+    HRESULT hr = mSwapChain->GetBuffer(
+        0,
+        __uuidof(ID3D11Texture2D),
+        reinterpret_cast<void**>(&backBuffer)
+    );
+
+    if (FAILED(hr)){
+        std::cout << "GetBuffer failed." << '\n';
+        return false;
+    }
+
+    hr = md3dDevice->CreateRenderTargetView(
+        backBuffer,
+        nullptr,
+        &mRenderTargetView
+    );
+
+    backBuffer->Release();
+
+    if (FAILED(hr)){
+        std::cout << "CreateRenderTargetView failed." << '\n';
+        return false;
+    }
+
+    return true;
 }
