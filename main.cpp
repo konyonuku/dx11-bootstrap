@@ -29,5 +29,13 @@ int main(int, char**){
     // 3) Render Target View
     if(!CreateRenderTargetView()) return 1;
 
-    
+    // 4) Depth Buffer and View
+    if(!CreateDepthBuffer(width, height, m4xMsaaQuality, enable4xMsaa)) return 1;
+
+    // Merge Outputs
+    BindRenderTargets();
+
+    // 5) Set Viewport
+    SetViewport(width, height);
+
 }

@@ -1,9 +1,11 @@
 #include "D3DInit.h"
 
-ID3D11Device* md3dDevice = nullptr;
-ID3D11DeviceContext* md3dImmediateContext = nullptr;
-IDXGISwapChain* mSwapChain = nullptr;
-ID3D11RenderTargetView* mRenderTargetView = nullptr;
+ID3D11Device* md3dDevice =                      nullptr;
+ID3D11DeviceContext* md3dImmediateContext =     nullptr;
+IDXGISwapChain* mSwapChain =                    nullptr;
+ID3D11RenderTargetView* mRenderTargetView =     nullptr;
+ID3D11Texture2D* mDepthBuffer =                 nullptr;
+ID3D11DepthStencilView* mDepthView =            nullptr;
 
 bool CreateDeviceAndContext() {
     UINT createDeviceFlags = 0;
@@ -172,3 +174,69 @@ bool CreateRenderTargetView()
 
     return true;
 }
+
+
+bool CreateDepthBuffer(UINT width, UINT height, UINT m4xMsaaQuality, bool enable4xMsaa)
+{
+    D3D11_TEXTURE2D_DESC depthDesc {};
+    depthDesc.Width = width;
+    depthDesc.Height = height;
+    depthDesc.MipLevels = 1;
+    depthDesc.ArraySize = 1;
+    depthDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+
+    if(enable4xMsaa) {
+        depthDesc.SampleDesc.Count = 4;
+        depthDesc.SampleDesc.Quality = m4xMsaaQuality - 1;
+    } else {
+        depthDesc.SampleDesc.Count = 1;
+        depthDesc.SampleDesc.Quality = 0;
+    }
+
+    depthDesc.Usage = D3D11_USAGE_DEFAULT;
+    depthDesc.BindFlags = D3D11_BIND_DEPTH_STENCIL;
+    depthDesc.CPUAccessFlags = 0;
+    depthDesc.MiscFlags = 0;
+
+    //create depth buffer
+    HRESULT hr = md3dDevice->CreateTexture2D(&depthDesc, nullptr, &mDepthBuffer);
+
+    if(FAILED(hr)) {
+        std::cout << "CreateTexture2D for depth failed." << '\n';
+        return false;
+    }
+
+    //create depth view
+    hr = md3dDevice->CreateDepthStencilView(mDepthBuffer, nullptr, &mDepthView);
+
+    if(FAILED(hr)) {
+        std::cout << "CreateDepthStencilView failed." << '\n';
+        return false;
+    }
+
+    return true;
+}
+
+
+void BindRenderTargets()
+{
+    md3dImmediateContext->OMSetRenderTargets(1, &mRenderTargetView, mDepthView);
+}
+
+
+void SetViewport(UINT width, UINT height)
+{
+    D3D11_VIEWPORT vp {};
+    
+    vp.TopLeftX = 0.f;
+    vp.TopLeftY = 0.f;
+    vp.Width = static_cast<float>(width);
+    vp.Height = static_cast<float>(height);
+    vp.MinDepth = 0.f;
+    vp.MaxDepth = 1.f;
+
+    md3dImmediateContext->RSSetViewports(1, &vp);
+}
+
+
+//
