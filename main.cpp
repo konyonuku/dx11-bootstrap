@@ -38,4 +38,25 @@ int main(int, char**){
     // 5) Set Viewport
     SetViewport(width, height);
 
+
+    // Msg and Render Loop
+    MSG msg {};
+    const float color[4] { 0.f, 0.f, 0.5f, 1.f }; //RGBA
+    
+    while(msg.message != WM_QUIT) {
+        if(PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        } else {
+            md3dImmediateContext->ClearRenderTargetView(mRenderTargetView, color);
+            md3dImmediateContext->ClearDepthStencilView(mDepthView,
+                D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL,
+                1.f,
+                0    
+            );
+
+            mSwapChain->Present(1, 0);
+        }
+    }
+
 }
