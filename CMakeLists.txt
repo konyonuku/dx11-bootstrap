@@ -8,7 +8,7 @@ add_executable(engine
     main.cpp
     D3DInit.h D3DInit.cpp
     WindowHandle.h WindowHandle.cpp
-
+    GameTimer.h GameTimer.cpp
 )
 
 target_link_libraries(engine PRIVATE

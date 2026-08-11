@@ -1,5 +1,7 @@
 #include "WindowHandle.h"
 #include <iostream>
+#include <sstream>
+#include <string>
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch(msg) {
@@ -10,6 +12,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
     return DefWindowProcW(hWnd, msg, wParam, lParam);
 }
+
 
 HWND CreateMainWindow(HINSTANCE hInstance, int width, int height)
 {
@@ -36,4 +39,32 @@ HWND CreateMainWindow(HINSTANCE hInstance, int width, int height)
     ShowWindow(hWnd, SW_SHOW);
 
     return hWnd;
+}
+
+
+void CalculateFrameStats(HWND hWnd, const GameTimer &gt)
+{
+
+    int fps;
+    float mspf;
+
+    ++frameCnt;
+
+    if(gt.TotalTime() - timeElapsed >= 1.0f) {
+        fps = frameCnt;
+        mspf = 1000.0f / frameCnt;
+
+        std::wostringstream outs;
+        outs.precision(6);
+        outs << L"DX11 Bootstrap"
+            << L"   Fps: " << fps
+            << L"   Frame Time: " << mspf << L" (ms)";
+
+        std::wstring txt = outs.str();
+        SetWindowTextW(hWnd, txt.c_str());
+
+        frameCnt = 0;
+        timeElapsed += 1.0f;
+    }
+
 }

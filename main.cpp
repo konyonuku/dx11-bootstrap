@@ -2,6 +2,7 @@
 
 #include "D3DInit.h"
 #include "WindowHandle.h"
+#include "GameTimer.h"
 
 ////////////////////////////////
 UINT width = 500, height = 300;
@@ -43,6 +44,9 @@ int main(int, char**){
     MSG msg {};
     const float color[4] { 0.f, 0.f, 0.5f, 1.f }; //RGBA
     
+    GameTimer gt;
+    gt.Reset();
+    
     while(msg.message != WM_QUIT) {
         if(PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
             TranslateMessage(&msg);
@@ -55,6 +59,8 @@ int main(int, char**){
                 0    
             );
 
+            gt.Tick();
+            CalculateFrameStats(hWnd, gt);
             mSwapChain->Present(1, 0);
         }
     }
