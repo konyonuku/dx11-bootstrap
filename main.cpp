@@ -7,6 +7,7 @@
 #include "Core/Log.h"
 #include "Graphics/GraphicsDevice.h"
 #include "Graphics/SwapChain.h"
+#include "Graphics/TriangleRenderer.h"
 #include "Platform/Window.h"
 
 namespace
@@ -19,7 +20,8 @@ namespace
         float    elapsed    = 0.f;
     };
 
-    void RenderFrame(GraphicsDevice& device, SwapChain& swapChain)
+    void RenderFrame(GraphicsDevice& device, SwapChain& swapChain,
+                     TriangleRenderer& triangle)
     {
         ID3D11DeviceContext* ctx = device.Context();
         ID3D11RenderTargetView* rtv = swapChain.RenderTargetView();
@@ -32,7 +34,8 @@ namespace
         ctx->ClearDepthStencilView(swapChain.DepthStencilView(),
                                    D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.f, 0);
 
-        swapChain.Present(true);
+        triangle.Render(ctx);
+        swapChain.Present(true); // true=(VSync On)
     }
 
     void UpdateFrameStats(Window& window, const GameTimer& timer, FrameStats& stats)
@@ -59,9 +62,10 @@ namespace
 
 int main()
 {
-    Window         window;
-    GraphicsDevice device;
-    SwapChain      swapChain;
+    Window           window;
+    GraphicsDevice   device;
+    SwapChain        swapChain;
+    TriangleRenderer triangle;
 
     /////config
     Window::Desc desc;
@@ -74,6 +78,7 @@ int main()
     if (!device.Create()) return 1;
     if (!swapChain.Create(device, window.Handle(), window.ClientWidth(), window.ClientHeight()))
         return 1;
+    if (!triangle.Create(device)) return 1;
 
     // 창은 크기만 알린다. 무엇을 다시 만들지는 여기서 정한다.
     window.OnResize = [&swapChain](uint32_t w, uint32_t h) { swapChain.Resize(w, h); };
@@ -91,7 +96,7 @@ int main()
             continue;
         }
 
-        RenderFrame(device, swapChain);
+        RenderFrame(device, swapChain, triangle);
     }
 
     Core::LogInfo("Exiting.");

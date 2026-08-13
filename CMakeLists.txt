@@ -11,6 +11,7 @@ add_executable(engine
     Platform/Window.h Platform/Window.cpp
     Graphics/GraphicsDevice.h Graphics/GraphicsDevice.cpp
     Graphics/SwapChain.h Graphics/SwapChain.cpp
+    Graphics/TriangleRenderer.h Graphics/TriangleRenderer.cpp
 )
 
 target_include_directories(engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -27,4 +28,12 @@ target_compile_definitions(engine PRIVATE
 
 target_compile_options(engine PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/utf-8>
+)
+
+add_custom_command(TARGET engine POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+            "$<TARGET_FILE_DIR:engine>/Shaders"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/Shaders/Triangle.hlsl"
+            "$<TARGET_FILE_DIR:engine>/Shaders/Triangle.hlsl"
 )
