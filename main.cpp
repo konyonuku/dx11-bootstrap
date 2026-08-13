@@ -1,68 +1,99 @@
-#include <iostream>
+#include <windows.h>
 
-#include "D3DInit.h"
-#include "WindowHandle.h"
-#include "GameTimer.h"
+#include <cstdint>
+#include <sstream>
 
-////////////////////////////////
-UINT width = 500, height = 300;
+#include "Core/GameTimer.h"
+#include "Core/Log.h"
+#include "Graphics/GraphicsDevice.h"
+#include "Graphics/SwapChain.h"
+#include "Platform/Window.h"
 
-UINT m4xMsaaQuality = 0;
-bool enable4xMsaa = false;
-////////////////////////////////
+namespace
+{
+    const float kClearColor[4] { 0.f, 0.f, 0.5f, 1.f }; // RGBA
 
-int main(int, char**){
+    struct FrameStats
+    {
+        uint32_t frameCount = 0;
+        float    elapsed    = 0.f;
+    };
 
-    // 1) Device & Context
-    if(!CreateDeviceAndContext()) return 1;
+    void RenderFrame(GraphicsDevice& device, SwapChain& swapChain)
+    {
+        ID3D11DeviceContext* ctx = device.Context();
+        ID3D11RenderTargetView* rtv = swapChain.RenderTargetView();
 
-    // Check Multi-sampling
-    if(!Check4xMsaaSupport(md3dDevice, m4xMsaaQuality)) return 1;
+        // 리사이즈로 뷰가 새로 만들어지므로 매 프레임 다시 바인딩한다.
+        ctx->OMSetRenderTargets(1, &rtv, swapChain.DepthStencilView());
+        ctx->RSSetViewports(1, &swapChain.Viewport());
 
-    // Create Window
-    HINSTANCE hInstance = GetModuleHandleW(nullptr);
-    HWND hWnd = CreateMainWindow(hInstance, width, height);
-    if(!hWnd) return 1;
+        ctx->ClearRenderTargetView(rtv, kClearColor);
+        ctx->ClearDepthStencilView(swapChain.DepthStencilView(),
+                                   D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.f, 0);
 
-    // 2) Swap Chain
-    if(!CreateSwapChain(hWnd, width, height, m4xMsaaQuality, enable4xMsaa)) return 1;
-
-    // 3) Render Target View
-    if(!CreateRenderTargetView()) return 1;
-
-    // 4) Depth Buffer and View
-    if(!CreateDepthBuffer(width, height, m4xMsaaQuality, enable4xMsaa)) return 1;
-
-    // Merge Outputs
-    BindRenderTargets();
-
-    // 5) Set Viewport
-    SetViewport(width, height);
-
-
-    // Msg and Render Loop
-    MSG msg {};
-    const float color[4] { 0.f, 0.f, 0.5f, 1.f }; //RGBA
-    
-    GameTimer gt;
-    gt.Reset();
-    
-    while(msg.message != WM_QUIT) {
-        if(PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
-            TranslateMessage(&msg);
-            DispatchMessageW(&msg);
-        } else {
-            md3dImmediateContext->ClearRenderTargetView(mRenderTargetView, color);
-            md3dImmediateContext->ClearDepthStencilView(mDepthView,
-                D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL,
-                1.f,
-                0    
-            );
-
-            gt.Tick();
-            CalculateFrameStats(hWnd, gt);
-            mSwapChain->Present(1, 0);
-        }
+        swapChain.Present(true);
     }
 
+    void UpdateFrameStats(Window& window, const GameTimer& timer, FrameStats& stats)
+    {
+        ++stats.frameCount;
+
+        if (timer.TotalTime() - stats.elapsed < 1.0f) return;
+
+        const int   fps  = static_cast<int>(stats.frameCount);
+        const float mspf = 1000.0f / static_cast<float>(stats.frameCount);
+
+        std::wostringstream outs;
+        outs.precision(6);
+        outs << L"DX11 Bootstrap"
+             << L"   Fps: " << fps
+             << L"   Frame Time: " << mspf << L" (ms)";
+
+        window.SetTitle(outs.str().c_str());
+
+        stats.frameCount = 0;
+        stats.elapsed += 1.0f;
+    }
+}
+
+int main()
+{
+    Window         window;
+    GraphicsDevice device;
+    SwapChain      swapChain;
+
+    /////config
+    Window::Desc desc;
+    desc.title  = L"DX11 Bootstrap";
+    desc.width  = 500;
+    desc.height = 300;
+    /////
+
+    if (!window.Create(GetModuleHandleW(nullptr), desc)) return 1;
+    if (!device.Create()) return 1;
+    if (!swapChain.Create(device, window.Handle(), window.ClientWidth(), window.ClientHeight()))
+        return 1;
+
+    // 창은 크기만 알린다. 무엇을 다시 만들지는 여기서 정한다.
+    window.OnResize = [&swapChain](uint32_t w, uint32_t h) { swapChain.Resize(w, h); };
+
+    GameTimer  timer;
+    FrameStats stats;
+    timer.Reset();
+
+    while (window.PumpMessages()) {
+        timer.Tick();
+        UpdateFrameStats(window, timer, stats);
+
+        if (window.IsMinimized()) {
+            Sleep(16); // 최소화 상태에서 CPU를 태우지 않는다.
+            continue;
+        }
+
+        RenderFrame(device, swapChain);
+    }
+
+    Core::LogInfo("Exiting.");
+    return 0;
 }

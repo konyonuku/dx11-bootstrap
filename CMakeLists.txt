@@ -6,14 +6,19 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_executable(engine
     main.cpp
-    D3DInit.h D3DInit.cpp
-    WindowHandle.h WindowHandle.cpp
-    GameTimer.h GameTimer.cpp
+    Core/Log.h
+    Core/GameTimer.h Core/GameTimer.cpp
+    Platform/Window.h Platform/Window.cpp
+    Graphics/GraphicsDevice.h Graphics/GraphicsDevice.cpp
+    Graphics/SwapChain.h Graphics/SwapChain.cpp
 )
+
+target_include_directories(engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 target_link_libraries(engine PRIVATE
     d3d11
     dxgi
+    d3dcompiler.lib
 )
 
 target_compile_definitions(engine PRIVATE
